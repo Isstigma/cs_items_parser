@@ -1,5 +1,7 @@
 ## CS Item Parser
 
+> **Fork note:** in this fork, run the parser as `python -m cs_parser` (see [AGENTS.md](AGENTS.md)). The upstream `pip install .` / `cs-parser` entry-point usage described below may not apply.
+
 A script to parse items_game.txt of cs.
 
 ### Installation
