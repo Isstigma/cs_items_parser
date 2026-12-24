@@ -142,7 +142,8 @@ class ItemsParser:
 
             item_name = self.items_manager.get_market_hash_name(item.name_tag)
             if paintkit.codename == "default":
-                return [item_name]
+                # A vanilla knife is sold under one name, whatever its wear.
+                return [Variant(item_name, 0.0, 1.0, None, "Normal")]
 
             wear_remap_min = self.items_manager.get_paintkit("default").wear_remap_min
             wear_remap_max = self.items_manager.get_paintkit("default").wear_remap_max
@@ -183,13 +184,10 @@ class ItemsParser:
                     paintkit_name = f"{paintkit_name} Phase {paintkit.codename.split('_phase')[1][0]}"
             return paintkit_name
 
-        def is_customizable(item: Item) -> bool:
-            prefab_tree = self.items_manager.get_prefab_tree(item.prefab)
-            for key in ["melee_unusual", "hands_paintable", "primary"]:
-                if key in prefab_tree and item.baseitem != "1":
-                    return True
-
-            return False
+        def is_vanilla_knife(item: Item) -> bool:
+            # Every ★ knife is also sold without a finish. Gloves always have
+            # one, and plain guns and the default CT/T knives can't be traded.
+            return item.prefab is not None and item.prefab.codename == "melee_unusual"
 
         def find_rarity_group(loot_lists: dict, lootlist_key: str, crate_key: str, paintkit_codename: str) -> str | None:
             client_loot_lists = loot_lists[lootlist_key]
@@ -214,11 +212,11 @@ class ItemsParser:
                 skin_codename = f"{item.codename}_{paintkit.codename}"
 
                 if paintkit.codename == "default":
-                    skin_codename = item.codename
-                    if not is_customizable(item):
+                    # No skin_exists() check: it knows only the images of
+                    # finishes, and a vanilla knife has none.
+                    if not is_vanilla_knife(item):
                         continue
-
-                if not self.items_manager.skin_exists(skin_codename):
+                elif not self.items_manager.skin_exists(skin_codename):
                     continue
 
                 lootlist = self.get_lootlist_by_item_codename(f"[{paintkit.codename}]{item.codename}")
@@ -252,9 +250,8 @@ class ItemsParser:
                                  in base_variants]
 
                 # Every non-gold (regular weapon) skin can be Souvenir; gold
-                # items (knives/gloves, i.e. has_star_prefix) never are. The
-                # "default" (vanilla) paintkit yields no wear variants to derive.
-                if paintkit.codename != "default" and not has_star_prefix(item):
+                # items (knives/gloves, i.e. has_star_prefix) never are.
+                if not has_star_prefix(item):
                     variants += [Variant(f"Souvenir {variant.full_name}", variant.wear_from, variant.wear_to, variant.wear_name, "Souvenir")
                                  for variant
                                  in base_variants]
@@ -268,11 +265,19 @@ class ItemsParser:
 
                 # self.logger.debug("Variants are: %s", variants)
                 item_name = self.items_manager.get_market_hash_name(item.name_tag)
-                paintkit_name = get_paintkitname_fixed(paintkit)
+                paintkit_data = paintkit.asdict()
+                if paintkit.codename == "default":
+                    skin_name = item_name
+                    # The range of "default" is only the fallback for finishes
+                    # that set none. Nothing limits the wear of a vanilla knife.
+                    paintkit_data["wear_remap_min"] = "0.000000"
+                    paintkit_data["wear_remap_max"] = "1.000000"
+                else:
+                    skin_name = f"{item_name} | {get_paintkitname_fixed(paintkit)}"
 
-                results[f"{item_name} | {paintkit_name}"] = {
+                results[skin_name] = {
                         "item": item.asdict(),
-                        "paintkit": paintkit.asdict(),
+                        "paintkit": paintkit_data,
                         "collection_rarity": retrieved_collection_rarity,
                         "collection": None if collection is None else collection.asdict(),
                         "lootlist": None if lootlist is None else lootlist.asdict(), 
