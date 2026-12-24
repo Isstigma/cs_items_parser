@@ -78,11 +78,15 @@ Three layers, each wrapping the one below:
    with every paintkit, filters to combinations that actually exist
    (`skin_exists`), computes wear-range `Variant`s, and applies StatTrak™ /
    Souvenir / ★ (Star) prefixes. StatTrak™ is decided from prefab trees and
-   collection membership. Souvenir is generated for **every non-★ skin**
-   (except the `default` paintkit), because since the CS2 update of 2026-05-22
+   collection membership. Souvenir is generated for **every non-★ skin**,
+   because since the CS2 update of 2026-05-22
    (Souvenir-O-Matic) almost any non-StatTrak skin can be made a Souvenir.
    StatTrak™ and Souvenir are separate sets built from the base wears; there is
    never a combined "Souvenir StatTrak™".
+   The `default` paintkit is used only for **vanilla knives** (item prefab
+   `melee_unusual`): one entry per model, named after it (`Karambit`), with wear
+   range 0 to 1 and the two variants `★ Karambit` and `★ StatTrak™ Karambit`.
+   These have no `wear_name` because Steam sells all exteriors under one name.
    Hardcoded correction tables live in `__init__` (`souvenir_collections`,
    `blank_collections`, `nonexisting_containers`, `tinted_graffities_limited`)
    to patch known gaps/quirks in Valve's data.
@@ -111,7 +115,12 @@ column) — keep that pattern if you add tables. Enums: `RarityEnum`,
 `INSERT ... ON CONFLICT DO NOTHING` (`_insert_ignore`): new rows are added, existing
 rows are **not** updated. It maps the variant kinds to `VariantKindEnum`
 (`Normal`=0, `Stattrak`=1, `Souvenir`=3; 2 = star is obsolete, since ★ is only a
-name prefix). Souvenir rows **are** written: about 6.8k of the ~21.4k variants. This schema is mirrored — with slight divergence —
+name prefix). Souvenir rows **are** written: about 6.8k of the ~21.4k variants.
+A vanilla knife is stored with the item codename as `paintkits.codename`
+(`weapon_knife_karambit`) and no rarity. Its variants have `wear_from` 0,
+`wear_to` 1 and `wear_kind` NULL. The unique index on
+(`paintkit_codename`, `wear_kind`, `kind`) treats NULLs as different, so only the
+primary key `full_name` prevents duplicates of them. This schema is mirrored — with slight divergence —
 in `surveillance_backend/app/models/shared.py`; changing one usually means
 changing the other.
 
@@ -127,7 +136,9 @@ changing the other.
   order matters (`__swap_keys` must run before code that indexes by name).
 - Output files (`*.json`) are gitignored, including the large local
   `output.json` / `output-containers.json` sample snapshots; they are not in git.
-- No test suite and no linter config are present. Verify changes by running the
-  parser and diffing the JSON output.
+- `python -m unittest` runs the few tests in `tests/` (vanilla knives, on invented
+  game files, without network or database). No linter config is present. Verify
+  other changes by running the parser and diffing the JSON output. Set
+  `PYTHONHASHSEED=0` for both runs, because some lists are built from sets.
 - Windows dev environment; a `.venv` exists at repo root
   (`.venv/Scripts/python.exe`).
