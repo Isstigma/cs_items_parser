@@ -6,3 +6,5 @@ __pycache__/
 *.egg-info/
 
 *.json
+
+AGENTS.local.md

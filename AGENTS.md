@@ -2,6 +2,8 @@
 
 Guidance for coding agents (Claude Code, Codex) working in this repository. `CLAUDE.md` only imports this file.
 
+If `AGENTS.local.md` exists, read it before you start. It holds local notes and is not in Git. In a linked worktree, look for it in the main checkout (the first entry of `git worktree list`).
+
 ## What this is
 
 A Python CLI that fetches Counter-Strike 2 item definitions from Valve's game
